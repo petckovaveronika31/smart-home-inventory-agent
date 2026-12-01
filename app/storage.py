@@ -44,7 +44,7 @@ def load_inventory() -> None:
 
         inventory = data
 
-    except (OSError, json.JSONDecodeError) as error:
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError) as error:
         raise StorageError(f"Не удалось загрузить запасы: {error}") from error
 
 

@@ -94,6 +94,8 @@ def op_consume(args: list) -> str:
     if quantity > total:
         return f"Ошибка: недостаточно '{name}'. В наличии {total} шт."
 
+    # Сохраняем исходное состояние партий для возможного отката
+    original_batches = [batch.copy() for batch in batches]
     remaining = quantity
     for batch in batches:
         if remaining == 0:
@@ -109,8 +111,13 @@ def op_consume(args: list) -> str:
     if not storage.get_all()[name]:
         del storage.get_all()[name]
 
-    # Сохраняем изменения в JSON
-    storage.save_inventory()
+        # Сохраняем изменения в JSON
+    try:
+        storage.save_inventory()
+    except storage.StorageError:
+        # Восстанавливаем исходное количество продуктов
+        storage.get_all()[name] = original_batches
+        raise
 
     return f"Списано {quantity} шт. '{name}'."
 

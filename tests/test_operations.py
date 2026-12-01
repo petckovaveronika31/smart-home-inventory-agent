@@ -149,3 +149,18 @@ def test_consume_multiple_batches(empty_inventory):
 
 def test_invalid_expiry_date():
     assert operations.is_expired("неправильная-дата") is True
+
+
+def test_consume_restores_inventory_on_save_error(empty_inventory, monkeypatch):
+    """При ошибке сохранения исходное количество восстанавливается."""
+    storage.add_item("Хлеб", 2, "2027-12-31")
+
+    def fail_save():
+        raise storage.StorageError("Ошибка записи")
+
+    monkeypatch.setattr(storage, "save_inventory", fail_save)
+
+    with pytest.raises(storage.StorageError):
+        operations.op_consume(["Хлеб", "1"])
+
+    assert storage.get_all()["Хлеб"] == [{"quantity": 2, "expiry": "2027-12-31"}]

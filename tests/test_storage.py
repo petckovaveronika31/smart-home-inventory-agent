@@ -86,3 +86,11 @@ def test_multiple_products_are_saved(temporary_storage):
 
     assert storage.get_all()["Молоко"][0]["quantity"] == 5
     assert storage.get_all()["Хлеб"][0]["quantity"] == 3
+
+
+def test_invalid_utf8_storage_raises_storage_error(temporary_storage):
+    """Некорректная кодировка вызывает ошибку хранилища."""
+    temporary_storage.write_bytes(b"\xff")
+
+    with pytest.raises(storage.StorageError):
+        storage.load_inventory()
