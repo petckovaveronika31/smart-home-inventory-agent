@@ -168,3 +168,13 @@ def test_invalid_api_status():
 
     with pytest.raises(ProductAPIError, match="статус"):
         get_product("3017620422003", transport=transport)
+
+
+def test_missing_api_status():
+    def handler(request):
+        return httpx.Response(200, json={})
+
+    transport = httpx.MockTransport(handler)
+
+    with pytest.raises(ProductAPIError, match="статус"):
+        get_product("3017620422003", transport=transport)
