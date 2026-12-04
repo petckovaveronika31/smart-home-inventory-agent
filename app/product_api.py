@@ -16,9 +16,11 @@ class ProductAPIError(Exception):
 
 
 def get_product(barcode, transport=None):
-    if not barcode.isdigit():
-        raise ValueError("Штрихкод должен содержать только цифры")
+    if not barcode.isascii() or not barcode.isdigit():
+        raise ValueError("Штрихкод должен содержать только цифры 0–9")
 
+    if len(barcode) not in (7, 8, 12, 13, 14):
+        raise ValueError("Некорректная длина штрихкода")
     url = f"{API_URL}/{barcode}"
 
     try:
@@ -49,10 +51,17 @@ def get_product(barcode, transport=None):
     if not isinstance(data, dict):
         raise ProductAPIError("Некорректные данные о товаре")
 
-    if data.get("status") != "success":
+    if data.get("status") == "failure":
         raise ProductNotFoundError("Товар не найден")
 
-    if not isinstance(data.get("product"), dict):
+    if data.get("status") not in (
+        "success",
+        "success_with_warnings",
+        "success_with_errors",
+    ):
+        raise ProductAPIError("Некорректный статус ответа API")
+
+    if not isinstance(data.get("product"), dict) or not data["product"]:
         raise ProductAPIError("Некорректные данные о товаре")
 
     return data["product"]
