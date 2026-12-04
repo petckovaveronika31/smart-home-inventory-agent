@@ -178,3 +178,21 @@ def test_missing_api_status():
 
     with pytest.raises(ProductAPIError, match="статус"):
         get_product("3017620422003", transport=transport)
+
+
+def test_product_without_useful_fields():
+    def handler(request):
+        return httpx.Response(
+            200,
+            json={
+                "status": "success",
+                "product": {
+                    "unknown_field": "value",
+                },
+            },
+        )
+
+    transport = httpx.MockTransport(handler)
+
+    with pytest.raises(ProductAPIError, match="информация о товаре"):
+        get_product("3017620422003", transport=transport)

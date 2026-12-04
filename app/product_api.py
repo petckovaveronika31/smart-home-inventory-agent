@@ -61,7 +61,21 @@ def get_product(barcode, transport=None):
     ):
         raise ProductAPIError("Некорректный статус ответа API")
 
-    if not isinstance(data.get("product"), dict) or not data["product"]:
+    product = data.get("product")
+
+    if not isinstance(product, dict) or not product:
         raise ProductAPIError("Некорректные данные о товаре")
 
-    return data["product"]
+    required_fields = (
+        "product_name",
+        "brands",
+        "categories",
+        "quantity",
+        "ingredients_text",
+        "nutriments",
+    )
+
+    if not any(product.get(field) for field in required_fields):
+        raise ProductAPIError("В ответе отсутствует информация о товаре")
+
+    return product
