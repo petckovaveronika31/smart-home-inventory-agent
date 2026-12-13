@@ -140,3 +140,35 @@ def test_chat_api_error(capsys, monkeypatch, tmp_path):
 
     assert "Ошибка чата" in output
     assert "Выход из чата" in output
+
+
+def test_chat_history_limit(capsys, monkeypatch, tmp_path):
+    prepare_storage(monkeypatch, tmp_path)
+
+    received_messages = []
+
+    def fake_response(messages):
+        received_messages.append(messages)
+        return "Ответ"
+
+    monkeypatch.setattr(
+        main.llm_api,
+        "get_chat_response",
+        fake_response,
+    )
+
+    chat_inputs = ["chat"]
+    chat_inputs.extend([f"Сообщение {i}" for i in range(1, 13)])
+    chat_inputs.extend(["/exit", "exit"])
+
+    inputs = iter(chat_inputs)
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    main.main()
+
+    last_request = received_messages[-1]
+
+    assert len(last_request) == 22
+    assert last_request[0]["role"] == "system"
+    assert last_request[1]["content"] == "Сообщение 2"
+    assert last_request[-1]["content"] == "Сообщение 12"
