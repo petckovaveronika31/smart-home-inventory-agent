@@ -3,7 +3,7 @@
 import shlex
 import sys
 
-from app import operations, product_api, storage
+from app import llm_api, operations, product_api, storage
 
 HELP_TEXT = """
 Доступные команды:
@@ -13,6 +13,7 @@ HELP_TEXT = """
     product_info <штрихкод> - Получить информацию о продукте
   help                            - Показать эту справку
   exit                            - Выйти из программы
+    chat                            - Начать общение с ИИ
 """
 
 
@@ -61,6 +62,52 @@ COMMANDS = {
     "product_info": op_product_info,
 }
 
+SYSTEM_PROMPT = (
+    "Ты ИИ-помощник по домашним запасам. "
+    "Помогай пользователю планировать покупки, "
+    "контролировать продукты и сокращать пищевые отходы. "
+    "Отвечай понятно и по существу."
+)
+
+
+def run_chat():
+    history = []
+
+    print("Чат с ИИ запущен. Команды: /clear — очистить историю, /exit — выйти.")
+
+    while True:
+        user_message = input("\nВы: ").strip()
+
+        if not user_message:
+            continue
+
+        if user_message == "/exit":
+            print("Выход из чата.")
+            break
+
+        if user_message == "/clear":
+            history.clear()
+            print("История очищена.")
+            continue
+
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            *history,
+            {"role": "user", "content": user_message},
+        ]
+
+        try:
+            answer = llm_api.get_chat_response(messages)
+            print(f"\nИИ: {answer}")
+        except (ValueError, RuntimeError) as error:
+            print(f"Ошибка чата: {error}")
+            continue
+
+        history.append({"role": "user", "content": user_message})
+        history.append({"role": "assistant", "content": answer})
+
+        history = history[-20:]
+
 
 def main():
     try:
@@ -95,6 +142,8 @@ def main():
             break
         elif command == "help":
             print(HELP_TEXT)
+        elif command == "chat":
+            run_chat()
         elif command in COMMANDS:
             try:
                 result = COMMANDS[command](args)
