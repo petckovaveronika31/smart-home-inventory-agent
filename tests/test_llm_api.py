@@ -75,3 +75,42 @@ def test_empty_response(monkeypatch, api_settings):
 
     with pytest.raises(RuntimeError, match="пустой ответ"):
         llm_api.get_chat_response([])
+
+
+def test_connection_error(monkeypatch, api_settings):
+    def mock_post(*args, **kwargs):
+        request = httpx.Request("POST", llm_api.API_URL)
+        raise httpx.ConnectError("Connection failed", request=request)
+
+    monkeypatch.setattr(llm_api.httpx, "post", mock_post)
+
+    with pytest.raises(RuntimeError, match="подключения"):
+        llm_api.get_chat_response([])
+
+
+def test_invalid_json(monkeypatch, api_settings):
+    def mock_post(*args, **kwargs):
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", llm_api.API_URL),
+            content=b"invalid json",
+        )
+
+    monkeypatch.setattr(llm_api.httpx, "post", mock_post)
+
+    with pytest.raises(RuntimeError, match="некорректный JSON"):
+        llm_api.get_chat_response([])
+
+
+def test_missing_message_content(monkeypatch, api_settings):
+    def mock_post(*args, **kwargs):
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", llm_api.API_URL),
+            json={"unexpected": "data"},
+        )
+
+    monkeypatch.setattr(llm_api.httpx, "post", mock_post)
+
+    with pytest.raises(RuntimeError, match="отсутствует текст"):
+        llm_api.get_chat_response([])
