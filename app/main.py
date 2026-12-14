@@ -3,7 +3,7 @@
 import shlex
 import sys
 
-from app import llm_api, operations, product_api, storage
+from app import chat, operations, product_api, storage
 
 HELP_TEXT = """
 Доступные команды:
@@ -11,7 +11,7 @@ HELP_TEXT = """
   list                            - Показать все запасы и их статус
   consume <название> <кол-во>     - Списать (использовать) продукт
   product_info <штрихкод>         - Получить информацию о продукте
-  chat                            - Начать общение с YandexGPT
+  chat                            - Начать общение с Cloudflare Workers AI
   help                            - Показать эту справку
   exit                            - Выйти из программы
 
@@ -22,6 +22,7 @@ HELP_TEXT = """
 
 
 def op_product_info(args):
+    """Получает информацию о продукте по штрихкоду."""
     if len(args) != 1:
         return "Использование: product_info <штрихкод>"
 
@@ -66,21 +67,19 @@ COMMANDS = {
     "product_info": op_product_info,
 }
 
-SYSTEM_PROMPT = (
-    "Ты ИИ-помощник по домашним запасам. "
-    "Помогай пользователю планировать покупки, "
-    "контролировать продукты и сокращать пищевые отходы. "
-    "Отвечай понятно и по существу."
-)
-
 
 def run_chat():
-    history = []
+    """Запускает режим общения с языковой моделью."""
+    session = chat.ChatSession()
 
     print("Чат с ИИ запущен. Команды: /clear — очистить историю, /exit — выйти.")
 
     while True:
-        user_message = input("\nВы: ").strip()
+        try:
+            user_message = input("\nВы: ").strip()
+        except (KeyboardInterrupt, EOFError):
+            print("Выход из чата.")
+            return
 
         if not user_message:
             continue
@@ -90,30 +89,23 @@ def run_chat():
             break
 
         if user_message == "/clear":
-            history.clear()
+            session.clear()
             print("История очищена.")
             continue
 
-        messages = [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            *history,
-            {"role": "user", "content": user_message},
-        ]
-
-        try:
-            answer = llm_api.get_chat_response(messages)
-            print(f"\nИИ: {answer}")
-        except (ValueError, RuntimeError) as error:
-            print(f"Ошибка чата: {error}")
+        if user_message.startswith("/"):
+            print("Неизвестная команда чата. Доступны /clear и /exit.")
             continue
 
-        history.append({"role": "user", "content": user_message})
-        history.append({"role": "assistant", "content": answer})
-
-        history = history[-20:]
+        try:
+            answer = session.ask(user_message)
+            print(f"ИИ: {answer}")
+        except (ValueError, RuntimeError) as error:
+            print(f"Ошибка чата: {error}")
 
 
 def main():
+    """Запускает основной цикл приложения."""
     try:
         storage.load_inventory()
     except storage.StorageError as error:
@@ -122,6 +114,7 @@ def main():
 
     print("Добро пожаловать в ИИ-агент 'Умный помощник по домашним запасам'!")
     print("Введите 'help', чтобы увидеть список команд.")
+
     while True:
         try:
             raw_input = input("\n> ").strip()
@@ -134,12 +127,16 @@ def main():
 
         try:
             parts = shlex.split(raw_input)
-        except ValueError as e:
-            print(f"Ошибка разбора команды: {e}")
+        except ValueError as error:
+            print(f"Ошибка разбора команды: {error}")
             continue
 
         command = parts[0].lower()
         args = parts[1:]
+
+        if args and command in ("exit", "quit", "help", "chat"):
+            print(f"Ошибка: команда {command} не принимает аргументов.")
+            continue
 
         if command in ("exit", "quit"):
             print("До свидания!")

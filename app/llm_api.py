@@ -57,14 +57,10 @@ def get_chat_response(messages: list[dict[str, str]]) -> str:
         result = response.json()
 
     except httpx.TimeoutException as error:
-        raise RuntimeError(
-            "Превышено время ожидания ответа API"
-        ) from error
+        raise RuntimeError("Превышено время ожидания ответа API") from error
 
     except httpx.HTTPStatusError as error:
-        raise RuntimeError(
-            f"Ошибка API: HTTP {error.response.status_code}"
-        ) from error
+        raise RuntimeError(f"Ошибка API: HTTP {error.response.status_code}") from error
 
     except httpx.RequestError as error:
         raise RuntimeError("Ошибка подключения к API") from error
@@ -75,9 +71,7 @@ def get_chat_response(messages: list[dict[str, str]]) -> str:
     try:
         answer = result["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError) as error:
-        raise RuntimeError(
-            "В ответе API отсутствует текст сообщения"
-        ) from error
+        raise RuntimeError("В ответе API отсутствует текст сообщения") from error
 
     if not isinstance(answer, str) or not answer.strip():
         raise RuntimeError("Модель вернула пустой ответ")
