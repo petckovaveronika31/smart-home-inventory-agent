@@ -68,7 +68,7 @@ def test_chat_success(capsys, monkeypatch, tmp_path):
     prepare_storage(monkeypatch, tmp_path)
 
     monkeypatch.setattr(
-        main.llm_api,
+        main.chat.llm_api,
         "get_chat_response",
         lambda messages: "Привет! Чем помочь?",
     )
@@ -94,7 +94,7 @@ def test_chat_clear_history(capsys, monkeypatch, tmp_path):
         return "Ответ"
 
     monkeypatch.setattr(
-        main.llm_api,
+        main.chat.llm_api,
         "get_chat_response",
         fake_response,
     )
@@ -126,7 +126,7 @@ def test_chat_api_error(capsys, monkeypatch, tmp_path):
         raise RuntimeError("Ошибка подключения")
 
     monkeypatch.setattr(
-        main.llm_api,
+        main.chat.llm_api,
         "get_chat_response",
         fake_response,
     )
@@ -152,7 +152,7 @@ def test_chat_history_limit(capsys, monkeypatch, tmp_path):
         return "Ответ"
 
     monkeypatch.setattr(
-        main.llm_api,
+        main.chat.llm_api,
         "get_chat_response",
         fake_response,
     )
