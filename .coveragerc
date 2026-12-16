@@ -1,0 +1,7 @@
+[run]
+source = app
+omit = app/main.py
+
+[report]
+show_missing = True
+precision = 2
